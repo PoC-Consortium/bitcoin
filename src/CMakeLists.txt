@@ -87,12 +87,12 @@ target_link_libraries(bitcoin_consensus
     bitcoin_crypto
     secp256k1
 )
-# Enable AVX2 for PoCX batch validation if available
 if(ENABLE_POCX AND HAVE_AVX2)
+  # Enable AVX2 for PoCX batch validation if available
   target_compile_definitions(bitcoin_consensus PRIVATE ENABLE_AVX2)
 endif()
-# SSE2 is baseline on x86-64, no special compiler flags needed
-if(ENABLE_POCX AND CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|amd64")
+if(ENABLE_POCX AND CMAKE_SYSTEM_PROCESSOR MATCHES "[xX]86_64|[aA][mM][dD]64")
+  # SSE2 is baseline on x86-64, no special compiler flags needed
   target_compile_definitions(bitcoin_consensus PRIVATE ENABLE_SSE2)
 endif()
 
@@ -298,6 +298,7 @@ add_library(bitcoin_node STATIC EXCLUDE_FROM_ALL
   $<$<BOOL:${ENABLE_POCX}>:pocx/mining/defensive_forge.cpp>
   $<$<BOOL:${ENABLE_POCX}>:pocx/mining/key_signing.cpp>
   $<$<BOOL:${ENABLE_POCX}>:pocx/regtest/forging.cpp>
+  $<$<BOOL:${ENABLE_POCX}>:pocx/regtest/proof.cpp>
   $<$<AND:$<BOOL:${ENABLE_POCX}>,$<TARGET_EXISTS:bitcoin_wallet>>:pocx/mining/scheduler.cpp>
   $<$<AND:$<BOOL:${ENABLE_POCX}>,$<TARGET_EXISTS:bitcoin_wallet>>:pocx/mining/submission.cpp>
   $<$<AND:$<BOOL:${ENABLE_POCX}>,$<TARGET_EXISTS:bitcoin_wallet>>:pocx/mining/block_builder.cpp>
@@ -427,7 +428,11 @@ endif()
 if(BUILD_KERNEL_LIB)
   add_subdirectory(kernel)
   if (BUILD_KERNEL_TEST)
-    add_subdirectory(test/kernel)
+    if(ENABLE_POCX)
+      add_subdirectory(pocx/test/kernel)
+    else()
+      add_subdirectory(test/kernel)
+    endif()
   endif()
   if(BUILD_UTIL_CHAINSTATE)
     add_executable(bitcoin-chainstate
@@ -440,19 +445,34 @@ if(BUILD_KERNEL_LIB)
         bitcoinkernel
     )
     install_binary_component(bitcoin-chainstate INTERNAL)
+    if(ENABLE_POCX AND BUILD_TESTS)
+      add_subdirectory(pocx/test/tools)
+    endif()
   endif()
 endif()
 
 
-add_subdirectory(test/util)
+if(ENABLE_POCX)
+  add_subdirectory(pocx/test/util)
+else()
+  add_subdirectory(test/util)
+endif()
 if(BUILD_BENCH)
   add_subdirectory(bench)
 endif()
 
 if(BUILD_TESTS)
-  add_subdirectory(test)
+  if(ENABLE_POCX)
+    add_subdirectory(pocx/test)
+  else()
+    add_subdirectory(test)
+  endif()
 endif()
 
 if(BUILD_FUZZ_BINARY)
-  add_subdirectory(test/fuzz)
+  if(ENABLE_POCX)
+    add_subdirectory(pocx/test/fuzz)
+  else()
+    add_subdirectory(test/fuzz)
+  endif()
 endif()

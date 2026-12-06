@@ -18,12 +18,13 @@ std::optional<Coin> CCoinsView::GetCoin(const COutPoint& outpoint) const { retur
 std::optional<Coin> CCoinsView::PeekCoin(const COutPoint& outpoint) const { return GetCoin(outpoint); }
 uint256 CCoinsView::GetBestBlock() const { return uint256(); }
 std::vector<uint256> CCoinsView::GetHeadBlocks() const { return std::vector<uint256>(); }
-void CCoinsView::BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlock
 #ifdef ENABLE_POCX
-    , const ForgingAssignmentsMap& assignments
-    , const DeletedAssignmentsSet& deletedAssignments
+void CCoinsView::BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlock,
+                            const ForgingAssignmentsMap& assignments,
+                            const DeletedAssignmentsSet& deletedAssignments)
+#else
+void CCoinsView::BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlock)
 #endif
-)
 {
     for (auto it{cursor.Begin()}; it != cursor.End(); it = cursor.NextAndMaybeErase(*it)) { }
 }
@@ -42,19 +43,16 @@ bool CCoinsViewBacked::HaveCoin(const COutPoint &outpoint) const { return base->
 uint256 CCoinsViewBacked::GetBestBlock() const { return base->GetBestBlock(); }
 std::vector<uint256> CCoinsViewBacked::GetHeadBlocks() const { return base->GetHeadBlocks(); }
 void CCoinsViewBacked::SetBackend(CCoinsView &viewIn) { base = &viewIn; }
-void CCoinsViewBacked::BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlock
 #ifdef ENABLE_POCX
-    , const ForgingAssignmentsMap& assignments
-    , const DeletedAssignmentsSet& deletedAssignments
-#endif
-)
+void CCoinsViewBacked::BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlock,
+                                  const ForgingAssignmentsMap& assignments,
+                                  const DeletedAssignmentsSet& deletedAssignments)
 {
-    base->BatchWrite(cursor, hashBlock
-#ifdef ENABLE_POCX
-        , assignments, deletedAssignments
-#endif
-    );
+    base->BatchWrite(cursor, hashBlock, assignments, deletedAssignments);
 }
+#else
+void CCoinsViewBacked::BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlock) { base->BatchWrite(cursor, hashBlock); }
+#endif
 std::unique_ptr<CCoinsViewCursor> CCoinsViewBacked::Cursor() const { return base->Cursor(); }
 size_t CCoinsViewBacked::EstimateSize() const { return base->EstimateSize(); }
 
@@ -238,12 +236,13 @@ void CCoinsViewCache::SetBestBlock(const uint256 &hashBlockIn) {
     hashBlock = hashBlockIn;
 }
 
-void CCoinsViewCache::BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlockIn
 #ifdef ENABLE_POCX
-    , const ForgingAssignmentsMap& assignments
-    , const DeletedAssignmentsSet& deletedAssignmentsIn
+void CCoinsViewCache::BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlockIn,
+                                 const ForgingAssignmentsMap& assignments,
+                                 const DeletedAssignmentsSet& deletedAssignmentsIn)
+#else
+void CCoinsViewCache::BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlockIn)
 #endif
-)
 {
     for (auto it{cursor.Begin()}; it != cursor.End(); it = cursor.NextAndMaybeErase(*it)) {
         if (!it->second.IsDirty()) { // TODO a cursor can only contain dirty entries
@@ -386,11 +385,11 @@ void CCoinsViewCache::Flush(bool reallocate_cache)
         GatherDirtyAssignments(dirtyPlots, pendingAssignments, assignmentsToWrite);
     }
 #endif
-    base->BatchWrite(cursor, hashBlock
 #ifdef ENABLE_POCX
-        , assignmentsToWrite, deletedAssignments
+    base->BatchWrite(cursor, hashBlock, assignmentsToWrite, deletedAssignments);
+#else
+    base->BatchWrite(cursor, hashBlock);
 #endif
-    );
     Assume(m_dirty_count == 0);
     cacheCoins.clear();
 #ifdef ENABLE_POCX
@@ -415,11 +414,11 @@ void CCoinsViewCache::Sync()
         GatherDirtyAssignments(dirtyPlots, pendingAssignments, assignmentsToWrite);
     }
 #endif
-    base->BatchWrite(cursor, hashBlock
 #ifdef ENABLE_POCX
-        , assignmentsToWrite, deletedAssignments
+    base->BatchWrite(cursor, hashBlock, assignmentsToWrite, deletedAssignments);
+#else
+    base->BatchWrite(cursor, hashBlock);
 #endif
-    );
     Assume(m_dirty_count == 0);
 #ifdef ENABLE_POCX
     // Sync keeps the cache contents (Flush wipes them), but the dirty bookkeeping

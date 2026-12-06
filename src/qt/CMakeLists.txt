@@ -296,7 +296,11 @@ if(ENABLE_IPC)
 endif()
 
 if(BUILD_GUI_TESTS)
-  add_subdirectory(test)
+  if(ENABLE_POCX)
+    add_subdirectory(../pocx/test/qt test)
+  else()
+    add_subdirectory(test)
+  endif()
 endif()
 
 find_program(XGETTEXT_EXECUTABLE xgettext)

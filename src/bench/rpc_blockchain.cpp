@@ -39,11 +39,7 @@ struct TestBlockAndIndex {
 
         blockHash = block.GetHash();
         blockindex.phashBlock = &blockHash;
-#ifdef ENABLE_POCX
-        blockindex.nBaseTarget = 18325193796;
-#else
         blockindex.nBits = 403014710;
-#endif
     }
 };
 

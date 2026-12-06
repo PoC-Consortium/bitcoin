@@ -27,7 +27,6 @@
 #include <utility>
 #include <vector>
 
-class CBlock;
 class CFeeRate;
 class CKey;
 enum class FeeReason;
@@ -49,6 +48,7 @@ struct CRecipient;
 struct WalletContext;
 } // namespace wallet
 #ifdef ENABLE_POCX
+class CBlock;
 namespace pocx::mining {
 // Forward-declared so this header does not pull in pocx/mining/wallet_signing.h.
 // The fixed underlying type must stay in sync with the definition there.

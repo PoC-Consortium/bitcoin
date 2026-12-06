@@ -84,23 +84,6 @@ std::array<uint8_t, 20> ExtractAccountIDFromPubKey(const CPubKey& pubkey) {
     return account_id;
 }
 
-std::array<uint8_t, 20> ExtractAccountIDFromScript(const CScript& script) {
-    std::array<uint8_t, 20> account_id;
-    account_id.fill(0);
-
-    // PoCX mining only supports P2WPKH (witness v0 keyhash)
-    // Format: OP_0 <20 bytes>
-    if (script.size() == 22 &&
-        script[0] == 0x00 && // OP_0 (witness version 0)
-        script[1] == 0x14) { // Push 20 bytes
-
-        // Extract the 20-byte keyhash
-        std::copy(script.begin() + 2, script.begin() + 22, account_id.begin());
-    }
-
-    return account_id;
-}
-
 bool AccountIDsMatch(const std::array<uint8_t, 20>& id1, const std::array<uint8_t, 20>& id2) {
     return std::equal(id1.begin(), id1.end(), id2.begin());
 }

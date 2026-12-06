@@ -242,25 +242,6 @@ QString ForgingAssignmentDialog::getAddressFromCombo()
     return text;
 }
 
-void ForgingAssignmentDialog::setMode(Mode mode)
-{
-    currentMode = mode;
-
-    switch(mode) {
-        case AssignMode:
-            assignRadioButton->setChecked(true);
-            break;
-        case RevokeMode:
-            revokeRadioButton->setChecked(true);
-            break;
-        case CheckMode:
-            checkRadioButton->setChecked(true);
-            break;
-    }
-
-    updateTabsAndLabels();
-}
-
 void ForgingAssignmentDialog::on_assignRadioButton_clicked()
 {
     currentMode = AssignMode;

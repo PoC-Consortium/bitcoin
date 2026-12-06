@@ -38,7 +38,6 @@ public:
     ~ForgingAssignmentDialog();
 
     void setModel(WalletModel *model);
-    void setMode(Mode mode);
 
 public Q_SLOTS:
     void clear();

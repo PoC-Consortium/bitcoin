@@ -1059,7 +1059,6 @@ static RPCHelpMan getblocktemplate()
     result.pushKV("generation_signature", generation_signature.GetHex());
     result.pushKV("base_target", base_target);
 #else
-    // PoW-specific fields
     result.pushKV("target", hashTarget.GetHex());
 #endif
     result.pushKV("mintime", GetMinimumTime(pindexPrev, consensusParams.DifficultyAdjustmentInterval()));
@@ -1124,13 +1123,14 @@ static RPCHelpMan submitblock()
     return RPCHelpMan{
         "submitblock",
         "Attempts to submit new block to network.\n"
-        "See https://en.bitcoin.it/wiki/BIP_0022 for full specification.\n"
 #ifdef ENABLE_POCX
+        "See https://en.bitcoin.it/wiki/BIP_0022 for full specification.\n"
         "PoCX: if the block has no signature, the node signs it in place with the wallet key for "
         "the effective signer (the holding wallet must be loaded and unlocked); a block that is "
-        "already signed is processed as-is.\n"
+        "already signed is processed as-is.\n",
+#else
+        "See https://en.bitcoin.it/wiki/BIP_0022 for full specification.\n",
 #endif
-        ,
         {
             {"hexdata", RPCArg::Type::STR_HEX, RPCArg::Optional::NO, "the hex-encoded block data to submit"},
             {"dummy", RPCArg::Type::STR, RPCArg::DefaultHint{"ignored"}, "dummy value, for compatibility with BIP22. This value is ignored."},

@@ -17,9 +17,9 @@
 #include <vector>
 
 #ifdef ENABLE_POCX
-#include <array>
 #include <algorithm>
-#include <pubkey.h>
+#include <array>
+#include <stdexcept>
 #endif
 
 #ifdef ENABLE_POCX
@@ -104,7 +104,6 @@ public:
     std::array<uint8_t, 33> vchPubKey;      // Public key of block generator (33 bytes compressed)
     std::array<uint8_t, 65> vchSignature;   // Compact signature (65 bytes)
 #else
-    // PoW consensus fields (only when PoCX disabled)
     uint32_t nBits;
     uint32_t nNonce;
 #endif

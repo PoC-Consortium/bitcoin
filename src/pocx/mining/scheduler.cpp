@@ -25,21 +25,11 @@
 #include <util/strencodings.h>
 #include <validation.h>
 
-namespace {
-    std::atomic<pocx::mining::PoCXScheduler*> g_pocx_scheduler_instance{nullptr};
-}
-
 namespace pocx {
 namespace mining {
 
-PoCXScheduler* GetPoCXScheduler() {
-    return g_pocx_scheduler_instance.load();
-}
-
 PoCXScheduler::PoCXScheduler(interfaces::Mining& mining)
     : m_shutdown(false), m_mining(&mining), m_block_builder(mining) {
-    // Register global instance for validation access
-    g_pocx_scheduler_instance.store(this);
     // Register defensive forge callback so validation can reach us without a direct dependency
     RegisterDefensiveForgeCallback([this](const uint256& tip_hash, uint64_t incoming_quality) {
         return TryDefensiveForge(tip_hash, incoming_quality);
@@ -51,7 +41,6 @@ PoCXScheduler::PoCXScheduler(interfaces::Mining& mining)
 PoCXScheduler::~PoCXScheduler() {
     Shutdown();
     UnregisterDefensiveForgeCallback();
-    g_pocx_scheduler_instance.store(nullptr);
 }
 
 bool PoCXScheduler::SubmitNonce(const std::string& account_id,

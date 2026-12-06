@@ -46,6 +46,7 @@ KNOWN_VIOLATIONS = [
     "src/span.h:.*printf",
     "src/test/fuzz/locale.cpp:.*setlocale",
     "src/test/util_tests.cpp:.*strtoll",
+    "src/pocx/test/adapted/util_tests.cpp:.*strtoll",  # PoCX: adapted copy of the test above
     "src/util/syserror.cpp:.*strerror",      # Outside this function use `SysErrorString`
 ]
 

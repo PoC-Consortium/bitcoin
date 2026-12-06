@@ -37,9 +37,6 @@ ValidationResult ValidateProofOfCapacity(const uint256& generationSignature,
 /** Extract account ID from a public key (20-byte identifier) */
 std::array<uint8_t, 20> ExtractAccountIDFromPubKey(const CPubKey& pubkey);
 
-/** Extract account ID from a script (all zeros if extraction fails) */
-std::array<uint8_t, 20> ExtractAccountIDFromScript(const CScript& script);
-
 /** Check if two account IDs match */
 bool AccountIDsMatch(const std::array<uint8_t, 20>& id1, const std::array<uint8_t, 20>& id2);
 

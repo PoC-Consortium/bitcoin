@@ -90,14 +90,14 @@ public:
 
 #ifdef ENABLE_POCX
     std::vector<ForgingUndo> vforgingundo; // PoCX assignment changes
-#endif
 
     SERIALIZE_METHODS(CBlockUndo, obj) {
         READWRITE(obj.vtxundo);
-#ifdef ENABLE_POCX
         READWRITE(obj.vforgingundo);
-#endif
     }
+#else
+    SERIALIZE_METHODS(CBlockUndo, obj) { READWRITE(obj.vtxundo); }
+#endif
 };
 
 #endif // BITCOIN_UNDO_H

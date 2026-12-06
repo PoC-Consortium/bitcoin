@@ -50,12 +50,13 @@ public:
     bool HaveCoin(const COutPoint &outpoint) const override;
     uint256 GetBestBlock() const override;
     std::vector<uint256> GetHeadBlocks() const override;
-    void BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlock
 #ifdef ENABLE_POCX
-        , const ForgingAssignmentsMap& assignments = {}
-        , const DeletedAssignmentsSet& deletedAssignments = {}
+    void BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlock,
+                    const ForgingAssignmentsMap& assignments = {},
+                    const DeletedAssignmentsSet& deletedAssignments = {}) override;
+#else
+    void BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlock) override;
 #endif
-    ) override;
     std::unique_ptr<CCoinsViewCursor> Cursor() const override;
 
     //! Whether an unsupported database format is used.

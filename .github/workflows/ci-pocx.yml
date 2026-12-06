@@ -1,0 +1,15 @@
+# Copyright (c) 2026 The Bitcoin PoCX developers
+# Distributed under the MIT software license; see COPYING.
+name: CI-POCX
+on:
+  pull_request:
+  push:
+    branches: ['**']
+    tags-ignore: ['**']
+
+jobs:
+  product:
+    name: CI-POCX (ENABLE_POCX=ON)
+    uses: ./.github/workflows/ci.yml
+    with:
+      product: pocx

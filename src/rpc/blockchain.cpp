@@ -570,10 +570,10 @@ static RPCHelpMan getdifficulty()
     return RPCHelpMan{
         "getdifficulty",
 #ifdef ENABLE_POCX
-                "Returns the mining difficulty as estimated network capacity in terabytes (TiB).\n"
-                "Examples: 1.0 = ~1 TiB network capacity, 1024.0 = ~1 PiB network capacity.\n",
+        "Returns the mining difficulty as estimated network capacity in terabytes (TiB).\n"
+        "Examples: 1.0 = ~1 TiB network capacity, 1024.0 = ~1 PiB network capacity.\n",
 #else
-                "Returns the proof-of-work difficulty as a multiple of the minimum difficulty.\n",
+        "Returns the proof-of-work difficulty as a multiple of the minimum difficulty.\n",
 #endif
                 {},
                 RPCResult{

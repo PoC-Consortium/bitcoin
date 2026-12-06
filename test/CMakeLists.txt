@@ -97,3 +97,11 @@ function(create_test_directory_links)
 endfunction()
 
 create_test_directory_links()
+
+if(ENABLE_POCX AND Python3_EXECUTABLE)
+  # PoCX: replace the linked functional tests and fuzz runner by the PoCX selection.
+  execute_process(
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/pocx/overlay.py ${CMAKE_CURRENT_BINARY_DIR}
+    COMMAND_ERROR_IS_FATAL ANY
+  )
+endif()

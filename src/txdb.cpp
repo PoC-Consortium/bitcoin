@@ -13,7 +13,6 @@
 #include <serialize.h>
 #include <uint256.h>
 #include <util/log.h>
-#include <util/strencodings.h>
 #include <util/threadnames.h>
 #include <util/vector.h>
 
@@ -24,6 +23,10 @@
 #include <future>
 #include <iterator>
 #include <utility>
+
+#ifdef ENABLE_POCX
+#include <util/strencodings.h>
+#endif
 
 static constexpr uint8_t DB_COIN{'C'};
 static constexpr uint8_t DB_BEST_BLOCK{'B'};
@@ -118,12 +121,13 @@ std::vector<uint256> CCoinsViewDB::GetHeadBlocks() const {
     return vhashHeadBlocks;
 }
 
-void CCoinsViewDB::BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlock
 #ifdef ENABLE_POCX
-    , const ForgingAssignmentsMap& assignments
-    , const DeletedAssignmentsSet& deletedAssignments
+void CCoinsViewDB::BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlock,
+                              const ForgingAssignmentsMap& assignments,
+                              const DeletedAssignmentsSet& deletedAssignments)
+#else
+void CCoinsViewDB::BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlock)
 #endif
-)
 {
     CDBBatch batch(*m_db);
     size_t count = 0;

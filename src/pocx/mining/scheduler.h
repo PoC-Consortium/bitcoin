@@ -104,13 +104,6 @@ public:
     bool TryDefensiveForge(const uint256& tip_hash, uint64_t incoming_quality);
 };
 
-/**
- * Get the global PoCX scheduler instance.
- * Returns nullptr if scheduler not initialized (mining not started).
- * Thread-safe.
- */
-PoCXScheduler* GetPoCXScheduler();
-
 } // namespace mining
 } // namespace pocx
 

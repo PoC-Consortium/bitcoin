@@ -486,13 +486,14 @@ public:
 
     //! Do a bulk modification (multiple Coin changes + BestBlock change).
     //! The passed cursor is used to iterate through the coins.
-    virtual void BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlock
 #ifdef ENABLE_POCX
-        //! PoCX: assignment writes ride the same batch as BestBlock.
-        , const ForgingAssignmentsMap& assignments = {}
-        , const DeletedAssignmentsSet& deletedAssignments = {}
+    //! PoCX: assignment writes ride the same batch as BestBlock.
+    virtual void BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlock,
+                            const ForgingAssignmentsMap& assignments = {},
+                            const DeletedAssignmentsSet& deletedAssignments = {});
+#else
+    virtual void BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlock);
 #endif
-    );
 
     //! Get a cursor to iterate over the whole state
     virtual std::unique_ptr<CCoinsViewCursor> Cursor() const;
@@ -527,12 +528,13 @@ public:
     uint256 GetBestBlock() const override;
     std::vector<uint256> GetHeadBlocks() const override;
     void SetBackend(CCoinsView &viewIn);
-    void BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlock
 #ifdef ENABLE_POCX
-        , const ForgingAssignmentsMap& assignments = {}
-        , const DeletedAssignmentsSet& deletedAssignments = {}
+    void BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlock,
+                    const ForgingAssignmentsMap& assignments = {},
+                    const DeletedAssignmentsSet& deletedAssignments = {}) override;
+#else
+    void BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlock) override;
 #endif
-    ) override;
     std::unique_ptr<CCoinsViewCursor> Cursor() const override;
     size_t EstimateSize() const override;
 
@@ -605,12 +607,13 @@ public:
     bool HaveCoin(const COutPoint &outpoint) const override;
     uint256 GetBestBlock() const override;
     void SetBestBlock(const uint256 &hashBlock);
-    void BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlock
 #ifdef ENABLE_POCX
-        , const ForgingAssignmentsMap& assignments = {}
-        , const DeletedAssignmentsSet& deletedAssignments = {}
+    void BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlock,
+                    const ForgingAssignmentsMap& assignments = {},
+                    const DeletedAssignmentsSet& deletedAssignments = {}) override;
+#else
+    void BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlock) override;
 #endif
-    ) override;
     std::unique_ptr<CCoinsViewCursor> Cursor() const override {
         throw std::logic_error("CCoinsViewCache cursor iteration not supported.");
     }

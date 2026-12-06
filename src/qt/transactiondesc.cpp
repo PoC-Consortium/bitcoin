@@ -10,7 +10,6 @@
 #include <qt/transactionrecord.h>
 
 #include <common/system.h>
-#include <chainparams.h>
 #include <consensus/consensus.h>
 #include <interfaces/node.h>
 #include <interfaces/wallet.h>
@@ -25,6 +24,7 @@
 #include <QLatin1String>
 
 #ifdef ENABLE_POCX
+#include <chainparams.h>
 #include <pocx/assignments/opcodes.h>
 #endif
 
