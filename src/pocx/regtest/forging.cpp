@@ -60,6 +60,9 @@ bool ForgeRegtestBlockImpl(
             return false;
         }
 
+        // The deadline does not decrease with the quality: only a better quality can win.
+        if (found && quality >= best_quality) continue;
+
         const uint64_t poc_time = pocx::algorithms::CalculateTimeBendedDeadline(
             quality, block.nBaseTarget, spacing);
 

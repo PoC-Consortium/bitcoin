@@ -156,6 +156,8 @@
     "mining_template_verification.py": "functional/mining_template_verification.py",
     "p2p_initial_headers_sync.py": "functional/p2p_initial_headers_sync.py",
     "feature_remove_pruned_files_on_startup.py": "functional/feature_remove_pruned_files_on_startup.py",
+    "feature_prune_stale_fork.py": "functional/feature_prune_stale_fork.py",
+    "feature_fee_estimation.py": "functional/feature_fee_estimation.py",
     "wallet_v3_txs.py": "functional/wallet_v3_txs.py",
     "feature_rbf.py": "functional/feature_rbf.py",
     "feature_utxo_set_hash.py": "functional/feature_utxo_set_hash.py",
@@ -235,7 +237,6 @@
     "feature_dirsymlinks.py",
     "feature_discover.py",
     "feature_fastprune.py",
-    "feature_fee_estimation.py",
     "feature_framework_miniwallet.py",
     "feature_framework_startup_failures.py",
     "feature_framework_unit_tests.py",
@@ -297,7 +298,8 @@
     "wallet_signmessagewithaddress.py",
     "wallet_spend_unconfirmed.py",
     "wallet_timelock.py",
-    "tool_bench_sanity_check.py"
+    "tool_bench_sanity_check.py",
+    "p2p_private_broadcast_cap.py"
   ],
   "framework_copies": {
     "test_framework/bitcoin_test_node.py": "test_framework/test_node.py",
