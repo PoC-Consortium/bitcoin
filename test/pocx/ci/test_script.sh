@@ -14,8 +14,8 @@ if [ "${1:-}" = "bitcoin" ]; then
   export BITCOIN_CONFIG="${BITCOIN_CONFIG} -DENABLE_POCX=OFF"
 fi
 
-# Temporary, remove with the update to v31.3: CMake 4.5 on the macOS runners fails
-# upstream's -Werror=dev on upstream's own files (bitcoin/bitcoin#36913).
+# Temporary, remove once upstream has the fix: CMake 4.5 on the macOS runners fails
+# upstream's -Werror=dev on upstream's own files (bitcoin/bitcoin#36913, not in v31.3).
 if [ "$(uname)" = "Darwin" ]; then
   export BITCOIN_CONFIG="${BITCOIN_CONFIG} -Wno-error=non-target-directive"
 fi
