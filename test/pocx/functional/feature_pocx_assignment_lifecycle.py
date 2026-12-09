@@ -42,6 +42,17 @@ class AssignmentLifecycleTest(BitcoinTestFramework):
                 peer.reconsiderblock(block_hash)
             self.sync_blocks()
 
+        def pending(expected):
+            # The confirmed view is unchanged; the mempool operation is reported
+            # next to it, and never for a query at an explicit height.
+            for peer in self.nodes:
+                result = peer.get_assignment(plot)
+                if expected is None:
+                    assert "pending" not in result, result
+                else:
+                    assert_equal(result["pending"], expected)
+                assert "pending" not in peer.get_assignment(plot, peer.getblockcount())
+
         hashes, heights = {}, {}
 
         def checkpoint(name):
@@ -61,13 +72,17 @@ class AssignmentLifecycleTest(BitcoinTestFramework):
         mine(1)
         checkpoint("UNASSIGNED")
         assert_equal(node.getrawmempool(), [])
+        pending(None)
 
         self.log.info("Phase 2: assignment and exact four-block activation delay")
         assignment = node.create_assignment(plot, forge, Decimal("0.0001"))["txid"]
         self.sync_mempools()
         assert all(assignment in peer.getrawmempool() for peer in self.nodes)
+        state("UNASSIGNED")
+        pending({"type": "assignment", "txid": assignment, "forging_address": forge})
         mine(1)
         checkpoint("ASSIGNING")
+        pending(None)
         assert_equal(node.getrawmempool(), [])
         for _ in range(3):
             mine(1)
@@ -82,8 +97,11 @@ class AssignmentLifecycleTest(BitcoinTestFramework):
         revocation = node.revoke_assignment(plot, Decimal("0.0001"))["txid"]
         self.sync_mempools()
         assert all(revocation in peer.getrawmempool() for peer in self.nodes)
+        state("ASSIGNED")
+        pending({"type": "revocation", "txid": revocation})
         mine(1)
         checkpoint("REVOKING")
+        pending(None)
         assert_equal(node.getrawmempool(), [])
         for _ in range(7):
             mine(1)
