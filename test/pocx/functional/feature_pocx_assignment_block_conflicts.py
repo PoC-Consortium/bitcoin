@@ -52,7 +52,7 @@ class AssignmentBlockConflictsTest(BitcoinTestFramework):
                 assert reason in error['message'], error
             else:
                 raise AssertionError('Wallet accepted conflicting operation')
-            match = re.search(r'Transaction ([0-9a-f]{64}) was recorded', error['message'])
+            match = re.search(r'Transaction ([0-9a-f]{64}) was not accepted by the local mempool and has been abandoned', error['message'])
             assert match, error
             txid = match[1]
             raw = node.gettransaction(txid)['hex']
