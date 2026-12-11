@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 The Bitcoin PoCX developers
 # Distributed under the MIT software license; see COPYING.
-"""All seven wrapper state violations, checked at mempool and block construction."""
+"""All seven wrapper state violations, checked at mempool and block construction.
+
+The wallet RPC abandons the transaction the mempool refused: its inputs stay
+spendable and the wallet never re-submits it once the plot state allows it."""
 from decimal import Decimal
 import re
 from test_framework.authproxy import JSONRPCException
@@ -39,6 +42,9 @@ class AssignmentStateViolationsTest(BitcoinTestFramework):
                     node.lockunspent(True, reserved)
             assert_equal(len(node.listunspent(1, 9999999, [plot])), len(existing) + 1)
 
+        def unspent(plot):
+            return sorted((u['txid'], u['vout']) for u in node.listunspent(0, 9999999, [plot]))
+
         mine(101)
         cases = [('assign', s) for s in ('ASSIGNING', 'ASSIGNED', 'REVOKING')]
         cases += [('revoke', s) for s in ('UNASSIGNED', 'ASSIGNING', 'REVOKING', 'REVOKED')]
@@ -62,19 +68,26 @@ class AssignmentStateViolationsTest(BitcoinTestFramework):
                 fund(plot)
             assert_equal(node.get_assignment(plot)['state'], state)
             reason = 'plot-not-available-for-assignment' if action == 'assign' else 'cannot-revoke-inactive'
+            spendable = unspent(plot)
             try:
                 if action == 'assign':
                     node.create_assignment(plot, other_forge, Decimal('0.0001'))
                 else:
                     node.revoke_assignment(plot, Decimal('0.0001'))
             except JSONRPCException as error:
-                # Current wallet RPC records the candidate, then reports failed
-                # broadcast. Recover that signed candidate for both lower layers.
+                # The wallet RPC abandons the refused candidate but keeps its
+                # record. Recover that signed candidate for both lower layers.
                 assert_equal(error.error['code'], -26)
                 assert reason in error.error['message'], error.error
-                match = re.search(r'Transaction ([0-9a-f]{64}) was recorded', error.error['message'])
+                match = re.search(r'Transaction ([0-9a-f]{64}) was not accepted by the local mempool and has been abandoned',
+                                  error.error['message'])
                 assert match, error.error
-                raw = node.gettransaction(match[1])['hex']
+                rejected = node.gettransaction(match[1])
+                raw = rejected['hex']
+                assert_equal(rejected['confirmations'], 0)
+                assert all(detail['abandoned'] for detail in rejected['details'] if detail['category'] == 'send'), rejected
+                # The inputs, the plot-address ownership proof among them, are free again.
+                assert_equal(unspent(plot), spendable)
             else:
                 raise AssertionError('Wallet RPC accepted invalid state transition')
             txid = node.decoderawtransaction(raw)['txid']
@@ -96,6 +109,28 @@ class AssignmentStateViolationsTest(BitcoinTestFramework):
                 assert_equal(len(block['tx']), 1)
                 assert txid not in [tx['txid'] for tx in block['tx']]
             assert_equal(node.get_assignment(plot)['state'], state)
+
+        self.log.info('A refused revocation is not re-submitted once the plot state would allow it')
+        plot, forge = [node.getnewaddress('', 'bech32') for _ in range(2)]
+        fund(plot)
+        node.create_assignment(plot, forge, Decimal('0.0001'))
+        mine(1)
+        fund(plot)
+        assert_equal(node.get_assignment(plot)['state'], 'ASSIGNING')
+        assert_raises_rpc_error(-26, 'cannot-revoke-inactive', node.revoke_assignment, plot, Decimal('0.0001'))
+        mine(5)
+        assert_equal(node.get_assignment(plot)['state'], 'ASSIGNED')
+        # Reload: the wallet re-submits its unconfirmed, non-abandoned transactions.
+        node.unloadwallet(self.default_wallet_name)
+        node.loadwallet(self.default_wallet_name)
+        assert_equal(node.getrawmempool(), [])
+        mine(1)
+        assert_equal(node.get_assignment(plot)['state'], 'ASSIGNED')
+        # The plot coin is still there for the revocation the owner does want.
+        revoke = node.revoke_assignment(plot, Decimal('0.0001'))['txid']
+        assert revoke in node.getrawmempool()
+        mine(1)
+        assert_equal(node.get_assignment(plot)['state'], 'REVOKING')
 
 
 if __name__ == '__main__':

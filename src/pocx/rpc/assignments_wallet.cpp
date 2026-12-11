@@ -23,11 +23,14 @@ namespace rpc {
 // accepted again. A failed re-submit is not a rejection if the transaction
 // is meanwhile in the mempool or confirmed (its outputs are then known to
 // the chain interface, the same test the node's broadcast applies before
-// reporting ALREADY_IN_UTXO_SET), so those cases are success. The wallet
-// record is not rolled back. With -walletbroadcast=0 the wallet
-// intentionally does not submit; nothing is checked and success means
-// wallet-only creation.
-static void ThrowIfRejectedByMempool(const ::wallet::CWallet& wallet, const CTransactionRef& tx)
+// reporting ALREADY_IN_UTXO_SET), so those cases are success. A rejected
+// transaction is abandoned before the error is reported: its inputs (the
+// plot-address ownership proof among them) are spendable again and the
+// wallet does not re-submit it on reload or rebroadcast, where a changed
+// plot state could let a call the user was told had failed go through.
+// With -walletbroadcast=0 the wallet intentionally does not submit; nothing
+// is checked and success means wallet-only creation.
+static void ThrowIfRejectedByMempool(::wallet::CWallet& wallet, const CTransactionRef& tx)
 {
     if (!wallet.GetBroadcastTransactions()) return;
     std::string err_string;
@@ -40,8 +43,22 @@ static void ThrowIfRejectedByMempool(const ::wallet::CWallet& wallet, const CTra
     for (const auto& [outpoint, coin] : coins) {
         if (!coin.IsSpent()) return;
     }
+    if (wallet.AbandonTransaction(txid)) {
+        throw JSONRPCError(RPC_TRANSACTION_REJECTED,
+                           strprintf("Transaction %s was not accepted by the local mempool and has been abandoned: %s",
+                                     txid.GetHex(), err_string));
+    }
+    // AbandonTransaction refuses a transaction that is in the mempool, in a
+    // block, or conflicted by a block. The first two mean it got through
+    // after the checks above: success. A conflicted one is dead without
+    // abandoning; report the rejection.
+    {
+        LOCK(wallet.cs_wallet);
+        const ::wallet::CWalletTx* wtx = wallet.GetWalletTx(txid);
+        if (wtx && (wtx->InMempool() || wallet.GetTxDepthInMainChain(*wtx) > 0)) return;
+    }
     throw JSONRPCError(RPC_TRANSACTION_REJECTED,
-                       strprintf("Transaction %s was recorded in the wallet but not accepted by the local mempool: %s",
+                       strprintf("Transaction %s was not accepted by the local mempool: %s",
                                  txid.GetHex(), err_string));
 }
 
@@ -64,7 +81,7 @@ static RPCHelpMan create_assignment()
         "Creates an OP_RETURN output with POCX marker + plot address + forging address (46 bytes total).\n"
         "Transaction must be signed by plot owner to prove ownership.\n"
         "Assignment becomes active after nForgingAssignmentDelay blocks.\n"
-        "Fails if the local mempool does not accept the transaction; the wallet still records it.\n"
+        "Fails if the local mempool does not accept the transaction; the wallet then abandons it.\n"
         "With -walletbroadcast=0 the transaction is only recorded in the wallet, not submitted.\n",
         {
             {"plot_address", RPCArg::Type::STR, RPCArg::Optional::NO, "The plot owner address (bech32)"},
@@ -136,7 +153,7 @@ static RPCHelpMan revoke_assignment()
         "Creates an OP_RETURN output with XCOP marker + plot address (26 bytes total).\n"
         "Transaction must be signed by plot owner to prove ownership.\n"
         "Revocation becomes effective after nForgingRevocationDelay blocks.\n"
-        "Fails if the local mempool does not accept the transaction; the wallet still records it.\n"
+        "Fails if the local mempool does not accept the transaction; the wallet then abandons it.\n"
         "With -walletbroadcast=0 the transaction is only recorded in the wallet, not submitted.\n",
         {
             {"plot_address", RPCArg::Type::STR, RPCArg::Optional::NO, "The plot address to revoke assignment for"},
